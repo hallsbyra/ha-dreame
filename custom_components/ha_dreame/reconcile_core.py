@@ -30,6 +30,7 @@ TANK_ERROR_CODES = frozenset(
         "water_tank_dry",
     }
 )
+ZONE_TASK_STATUS = "zone_cleaning"
 VACUUM_ERROR_WAIT_REASON = "vacuum_error_waiting_user_action"
 
 Action = Literal["hold", "complete", "retry", "resume", "fail"]
@@ -97,6 +98,8 @@ def decide(
     task = _normalize(observation.task_status)
     error = _normalize(observation.vacuum_error_code)
     expected_observed = f"expected_{item.room_id}:observed_{observation.observed_room_id}"
+    if item.zone is not None:
+        expected_observed = f"expected_zone:observed_{task or 'unknown'}"
     reasons: list[str] = []
 
     if task not in {"", "unknown", "unavailable", "completed"}:
@@ -148,6 +151,12 @@ def decide(
             # fresh dispatch. Give an unconfirmed room one retry interval to show itself.
             if not confirmed and seconds_since_command < DISPATCH_RETRY_INTERVAL_SEC:
                 return hold("task_status_completed_unconfirmed_room_waiting")
+            # A zone has no room to compare with, so only its own task is evidence.
+            if not confirmed and item.zone is not None:
+                return fail(
+                    f"task_completed_unconfirmed_zone:observed_{task}",
+                    "task_status_completed_unconfirmed_zone",
+                )
             if not confirmed and _room_matches(observation, item) is False:
                 return fail(
                     f"task_completed_unconfirmed_room:{expected_observed}",
@@ -212,7 +221,7 @@ def decide(
 
     if vacuum in ACTIVE_STATES or observation.is_dock_prep_state:
         room_matches = (
-            _room_matches(observation, item)
+            _target_matches(observation, item, task, seconds_since_command)
             if vacuum == "cleaning" and not observation.is_dock_prep_state
             else None
         )
@@ -236,7 +245,11 @@ def decide(
         # The room sensor can lag the robot by minutes, and a cloud reconnect re-announces
         # the old value. The room the robot started from therefore says nothing about where
         # it cleans now; an unconfirmed completion there is still not credited.
-        if tracking.start_room is not None and room_key(observation) == tracking.start_room:
+        if (
+            item.zone is None
+            and tracking.start_room is not None
+            and room_key(observation) == tracking.start_room
+        ):
             return hold(f"active_room_unchanged_since_dispatch:{expected_observed}")
 
         progress = observation.cleaning_progress
@@ -280,6 +293,24 @@ def _stopped_in_dock(observation: Observation, vacuum: str, task: str) -> bool:
     if observation.is_dock_prep_paused or observation.is_drying_state:
         return True
     return vacuum in {"docked", "idle"} and not observation.is_dock_prep_state
+
+
+def _target_matches(
+    observation: Observation, item: QueueItem, task: str, seconds_since_command: float
+) -> bool | None:
+    """Return whether the robot cleans the queued room or zone, or None when unknown.
+
+    A zone is recognized by its task, whatever room the robot is in. dreame_vacuum sets that
+    status itself when it sends the command, so it only counts after one retry interval, when
+    the robot has had time to report its own.
+    """
+    if item.zone is None:
+        return _room_matches(observation, item)
+    if task in {"", "unknown", "unavailable", "completed"}:
+        return None
+    if task != ZONE_TASK_STATUS:
+        return False
+    return True if seconds_since_command >= DISPATCH_RETRY_INTERVAL_SEC else None
 
 
 def _room_matches(observation: Observation, item: QueueItem) -> bool | None:

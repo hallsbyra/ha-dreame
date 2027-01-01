@@ -1,4 +1,4 @@
-"""Pure Dreame room dispatch planning."""
+"""Pure Dreame room and zone dispatch planning."""
 
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ class DispatchServiceCall:
     data: dict[str, Any]
 
 
-def build_room_dispatch_plan(
+def build_dispatch_plan(
     item: QueueItem,
     *,
     vacuum_entity_id: str,
@@ -83,13 +83,14 @@ def build_room_dispatch_plan(
     )
     repeats = _int_or_none(effective.get("repeats"))
 
-    if has_advanced_override and retry_count == 0:
+    # Custom cleaning is stored per segment on the robot, so it does not apply to a zone.
+    if has_advanced_override and retry_count == 0 and item.room_id is not None:
         if repeats is None:
             raise InvalidOperation("Advanced overrides require repeats")
 
         custom_payload: dict[str, Any] = {
             "entity_id": vacuum_entity_id,
-            "segment_id": [int(item.room_id)],
+            "segment_id": [item.room_id],
             "suction_level": [int(profile.custom_suction_level)],
             "water_volume": [int(profile.custom_water_volume)],
             "repeats": [repeats],
@@ -107,22 +108,25 @@ def build_room_dispatch_plan(
             )
         )
 
-    clean_segment_payload: dict[str, Any] = {
-        "entity_id": vacuum_entity_id,
-        "segments": [int(item.room_id)],
-    }
+    clean_payload: dict[str, Any] = {"entity_id": vacuum_entity_id}
+    if item.zone is not None:
+        service = "vacuum_clean_zone"
+        clean_payload["zone"] = list(item.zone)
+    else:
+        service = "vacuum_clean_segment"
+        clean_payload["segments"] = [item.room_id]
     if repeats is not None:
-        clean_segment_payload["repeats"] = repeats
+        clean_payload["repeats"] = repeats
     if profile.dispatch_suction_level is not None:
-        clean_segment_payload["suction_level"] = int(profile.dispatch_suction_level)
+        clean_payload["suction_level"] = int(profile.dispatch_suction_level)
     if profile.dispatch_water_volume is not None:
-        clean_segment_payload["water_volume"] = int(profile.dispatch_water_volume)
+        clean_payload["water_volume"] = int(profile.dispatch_water_volume)
 
     calls.append(
         DispatchServiceCall(
             domain=DREAME_VACUUM_DOMAIN,
-            service="vacuum_clean_segment",
-            data=clean_segment_payload,
+            service=service,
+            data=clean_payload,
         )
     )
 

@@ -24,16 +24,27 @@ class InvalidQueueData(QueueError):
     """Raised when stored queue data cannot be read back into a queue state."""
 
 
+# x0, y0, x1, y1 in the robot's map coordinates (millimeters), lower corner first.
+Zone = tuple[int, int, int, int]
+# dreame_vacuum refuses zones whose sides are not longer than two map grid cells.
+MIN_ZONE_SIDE_MM = 100
+
+
 @dataclass(frozen=True)
 class QueueItem:
-    """One room in the queue."""
+    """One room or zone in the queue.
+
+    A zone is a free rectangle on the map. It has no room id, and its `room_name` is the
+    name it was given.
+    """
 
     item_id: str
-    room_id: int
+    room_id: int | None
     room_name: str
     status: str = "pending"
     overrides: dict[str, Any] = field(default_factory=dict)
     result: str | None = None
+    zone: Zone | None = None
 
 
 @dataclass(frozen=True)
@@ -94,6 +105,34 @@ def add_room(
     trace, and the remaining pending rooms, which can still run. The new room inherits from the
     last remaining room only.
     """
+    return _append_item(state, room_id=room_id, name=room_name, overrides=overrides)
+
+
+def add_zone(
+    state: QueueState,
+    *,
+    zone: Zone,
+    zone_name: str,
+    overrides: dict[str, Any] | None = None,
+) -> QueueState:
+    """Append one pending zone under the same rules as a room."""
+    x0, x1 = sorted((zone[0], zone[2]))
+    y0, y1 = sorted((zone[1], zone[3]))
+    if min(x1 - x0, y1 - y0) <= MIN_ZONE_SIDE_MM:
+        raise InvalidOperation("Zone is too small")
+    return _append_item(
+        state, room_id=None, name=zone_name, zone=(x0, y0, x1, y1), overrides=overrides
+    )
+
+
+def _append_item(
+    state: QueueState,
+    *,
+    room_id: int | None,
+    name: str,
+    overrides: dict[str, Any] | None,
+    zone: Zone | None = None,
+) -> QueueState:
     if state.run_state in TERMINAL_RUN_STATES:
         kept = (
             tuple(item for item in state.items if item.status in {"needs_attention", "pending"})
@@ -111,8 +150,9 @@ def add_room(
     item = QueueItem(
         item_id=uuid4().hex,
         room_id=room_id,
-        room_name=room_name,
+        room_name=name,
         overrides=dict(overrides),
+        zone=zone,
     )
     return replace(state, items=(*state.items, item))
 
@@ -358,6 +398,7 @@ def queue_state_to_dict(state: QueueState) -> dict[str, Any]:
                 "status": item.status,
                 "overrides": dict(item.overrides),
                 "result": item.result,
+                "zone": None if item.zone is None else list(item.zone),
             }
             for item in state.items
         ],
@@ -399,14 +440,27 @@ def _item_from_dict(data: object) -> QueueItem:
     status = _field(data, "status", str)
     if status not in ITEM_STATUSES:
         raise InvalidQueueData(f"Unknown queue item status: {status}")
+    zone = None if data.get("zone") is None else _zone_from_list(data["zone"])
     return QueueItem(
         item_id=_field(data, "item_id", str),
-        room_id=_field(data, "room_id", int),
+        room_id=_field(data, "room_id", int, optional=zone is not None),
         room_name=_field(data, "room_name", str),
         status=status,
         overrides=dict(_field(data, "overrides", dict)),
         result=_field(data, "result", str, optional=True),
+        zone=zone,
     )
+
+
+def _zone_from_list(data: object) -> Zone:
+    if (
+        not isinstance(data, list)
+        or len(data) != 4
+        or any(not isinstance(value, int) or isinstance(value, bool) for value in data)
+    ):
+        raise InvalidQueueData("Stored zone is not four integers")
+    x0, y0, x1, y1 = data
+    return (x0, y0, x1, y1)
 
 
 def _dispatch_from_dict(data: object) -> DispatchTracking:

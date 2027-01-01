@@ -10,7 +10,7 @@ from homeassistant.exceptions import HomeAssistantError
 
 from .audit import async_call_robot_service
 from .const import companion_entity_id
-from .dispatch_plan import DispatchServiceCall, build_room_dispatch_plan
+from .dispatch_plan import DispatchServiceCall, build_dispatch_plan
 from .queue_core import DispatchTracking, QueueError, QueueState, current_item
 from .reconcile_core import room_key
 from .runtime import HaDreameRuntimeData
@@ -30,7 +30,7 @@ def current_room_dispatch_plan(
         companion_entity_id(runtime_data.vacuum_entity_id, "select", "cleaning_mode")
     )
     try:
-        return build_room_dispatch_plan(
+        return build_dispatch_plan(
             item,
             vacuum_entity_id=runtime_data.vacuum_entity_id,
             current_cleaning_mode=mode_state.state if mode_state is not None else None,

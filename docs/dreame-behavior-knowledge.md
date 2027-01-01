@@ -310,6 +310,19 @@ examples only.
 - Test implication: cover the start room at unknown, low and high progress, a re-announced start
   room after an outage, a third room, and completion in the start room.
 
+### A Zone Is Recognized By Its Task
+
+- Confidence: `Inferred` from the `dreame_vacuum` source; not yet observed in a queue run.
+- Behavior: `vacuum_clean_zone` reports `task_status=zone_cleaning`. The robot may cross several
+  rooms, so `current_room` says nothing about a zone. `dreame_vacuum` sets the status itself when
+  it sends the command, before the robot has answered.
+- Controller implication: confirm a queued zone from `zone_cleaning` while the vacuum is cleaning,
+  but only after one dispatch retry interval. Another active task is a mismatch. A completion
+  without that confirmation becomes `out_of_sync`, because nothing else can tell whether the zone
+  was cleaned. Per-segment custom cleaning does not apply to a zone and is left out.
+- Test implication: cover confirmation in any room, the first seconds after dispatch, a replayed
+  completion, a foreign task, dock prep, pause, and a zone between two rooms.
+
 ### Low Positive Progress Can Still Be Transition Noise
 
 - Confidence: `Observed`

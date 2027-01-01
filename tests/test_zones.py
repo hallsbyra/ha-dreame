@@ -155,7 +155,11 @@ def _decide(seconds: float = 60, *, tracking: dict | None = None, **observed: ob
         _zone_item(status="running"),
         DispatchTracking(
             last_command_at=NOW,
-            **{"task_status_cleared_since_dispatch": True, "start_room": "hall", **(tracking or {})},
+            **{
+                "task_status_cleared_since_dispatch": True,
+                "start_room": "hall",
+                **(tracking or {}),
+            },
         ),
         seconds,
     )

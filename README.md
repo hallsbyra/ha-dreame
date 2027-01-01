@@ -89,10 +89,16 @@ Everything a dashboard, app or script needs is in the queue status sensor and th
 
 - `sensor.ha_dreame_queue_status`: the queue state, with `queue_items`,
   `allowed_actions`, `blocked_reasons` and `config_entry_id` among its attributes.
-- Edit the queue: `add_queue_room`, `remove_queue_item`, `move_queue_item`,
+- Edit the queue: `add_queue_room`, `add_queue_zone`, `remove_queue_item`, `move_queue_item`,
   `update_queue_item_overrides` and `clear_pending_queue`.
 - Run the queue: `start_queue`, `resume_queue`, `skip_current_room`, `cancel_queue` and
   `update_running_override`.
+
+A zone is a free rectangle on the map, `[x0, y0, x1, y1]` in the robot's own coordinates in
+millimeters, the same as the map camera's `rooms` and `calibration_points` use. It runs
+between rooms like any other item and takes the same suction, water and repeat overrides. In
+`queue_items` its `room_id` is `null` and `zone` holds the coordinates; for a room `zone` is
+`null`.
 
 After a failed run (`out_of_sync` or `blocked`), `clear_pending_queue` resets the queue.
 While untouched rooms are still pending, `start_queue` runs them under the normal Start

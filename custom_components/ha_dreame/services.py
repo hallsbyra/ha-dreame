@@ -42,8 +42,11 @@ from .const import (
     CONF_ROOM_NAME,
     CONF_VALUE,
     CONF_VACUUM_ENTITY_ID,
+    CONF_ZONE,
+    CONF_ZONE_NAME,
     DOMAIN,
     SERVICE_ADD_QUEUE_ROOM,
+    SERVICE_ADD_QUEUE_ZONE,
     SERVICE_CANCEL_QUEUE,
     SERVICE_CLEAR_PENDING_QUEUE,
     SERVICE_EVALUATE_RECONCILE,
@@ -80,6 +83,7 @@ from .queue_core import (
     QueueError,
     QueueState,
     add_room,
+    add_zone,
     cancel_run,
     clear_pending,
     current_item,
@@ -102,6 +106,12 @@ ADD_QUEUE_ROOM_SCHEMA = ENTRY_SCHEMA.extend(
     {
         vol.Required(CONF_ROOM_ID): vol.Coerce(int),
         vol.Required(CONF_ROOM_NAME): vol.All(str, vol.Length(min=1)),
+    }
+)
+ADD_QUEUE_ZONE_SCHEMA = ENTRY_SCHEMA.extend(
+    {
+        vol.Required(CONF_ZONE): vol.ExactSequence([vol.Coerce(int)] * 4),
+        vol.Required(CONF_ZONE_NAME): vol.All(str, vol.Length(min=1)),
     }
 )
 ITEM_SCHEMA = ENTRY_SCHEMA.extend({vol.Required(CONF_ITEM_ID): vol.All(str, vol.Length(min=1))})
@@ -668,6 +678,9 @@ def _dispatch_response(dispatch: DispatchTracking) -> dict[str, Any]:
 SERVICES: dict[str, _Service] = {
     SERVICE_ADD_QUEUE_ROOM: _Service(
         _queue_mutation(add_room, CONF_ROOM_ID, CONF_ROOM_NAME), ADD_QUEUE_ROOM_SCHEMA
+    ),
+    SERVICE_ADD_QUEUE_ZONE: _Service(
+        _queue_mutation(add_zone, CONF_ZONE, CONF_ZONE_NAME), ADD_QUEUE_ZONE_SCHEMA
     ),
     SERVICE_CANCEL_QUEUE: _Service(_async_cancel_queue),
     SERVICE_CLEAR_PENDING_QUEUE: _Service(_queue_mutation(clear_pending)),

@@ -14,6 +14,22 @@ add_queue_room:
       selector:
         text:
 
+add_queue_zone:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        text:
+    zone:
+      required: true
+      example: "[-1500, 200, 500, 1800]"
+      selector:
+        object:
+    zone_name:
+      required: true
+      selector:
+        text:
+
 clear_pending_queue:
   fields:
     config_entry_id:

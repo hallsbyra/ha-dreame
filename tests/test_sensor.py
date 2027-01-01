@@ -25,6 +25,7 @@ from custom_components.ha_dreame.const import (
     CONF_ROOM_ID,
     CONF_ROOM_NAME,
     CONF_VACUUM_ENTITY_ID,
+    CONF_ZONE,
     DOMAIN,
     DREAME_VACUUM_DOMAIN,
     SERVICE_ADD_QUEUE_ROOM,
@@ -156,6 +157,7 @@ async def test_queue_status_sensor_updates_when_runtime_queue_state_changes(
             ATTR_STATUS: "running",
             CONF_ROOM_ID: 1,
             CONF_ROOM_NAME: "Room 1",
+            CONF_ZONE: None,
         }
     ]
 

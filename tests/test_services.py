@@ -39,6 +39,7 @@ from custom_components.ha_dreame.const import (
     CONF_ROOM_NAME,
     CONF_VALUE,
     CONF_VACUUM_ENTITY_ID,
+    CONF_ZONE,
     DOMAIN,
     DREAME_VACUUM_DOMAIN,
     SERVICE_ADD_QUEUE_ROOM,
@@ -521,6 +522,7 @@ async def test_add_queue_room_service_updates_runtime_queue_state(
                 ATTR_STATUS: "pending",
                 CONF_ROOM_ID: 42,
                 CONF_ROOM_NAME: "Room 42",
+                CONF_ZONE: None,
             }
         ],
         ATTR_RUNNING_ITEMS: 0,
@@ -627,6 +629,7 @@ async def test_remove_queue_item_service_updates_runtime_queue_state(
                 ATTR_STATUS: "pending",
                 CONF_ROOM_ID: 2,
                 CONF_ROOM_NAME: "Room 2",
+                CONF_ZONE: None,
             }
         ],
         ATTR_RUNNING_ITEMS: 0,
@@ -842,6 +845,7 @@ async def test_update_queue_item_overrides_service_updates_runtime_queue_state(
                 ATTR_STATUS: "pending",
                 CONF_ROOM_ID: 7,
                 CONF_ROOM_NAME: "Room 7",
+                CONF_ZONE: None,
             }
         ],
         ATTR_RUNNING_ITEMS: 0,
@@ -1007,6 +1011,7 @@ async def test_start_queue_service_dispatches_first_room_and_updates_runtime_sta
                 ATTR_STATUS: "running",
                 CONF_ROOM_ID: 7,
                 CONF_ROOM_NAME: "Room 7",
+                CONF_ZONE: None,
             }
         ],
         ATTR_RUNNING_ITEMS: 1,
@@ -1547,6 +1552,7 @@ async def test_cancel_queue_service_returns_vacuum_to_base_and_cancels_run(
                 ATTR_STATUS: "canceled",
                 CONF_ROOM_ID: 7,
                 CONF_ROOM_NAME: "Room 7",
+                CONF_ZONE: None,
             },
             {
                 ATTR_ITEM_ID: queue_state.items[1].item_id,
@@ -1555,6 +1561,7 @@ async def test_cancel_queue_service_returns_vacuum_to_base_and_cancels_run(
                 ATTR_STATUS: "canceled",
                 CONF_ROOM_ID: 8,
                 CONF_ROOM_NAME: "Room 8",
+                CONF_ZONE: None,
             },
         ],
         ATTR_RUNNING_ITEMS: 0,
@@ -1922,6 +1929,7 @@ async def test_skip_current_room_service_advances_and_dispatches_next_room(
                 ATTR_STATUS: "skipped",
                 CONF_ROOM_ID: 7,
                 CONF_ROOM_NAME: "Room 7",
+                CONF_ZONE: None,
             },
             {
                 ATTR_ITEM_ID: next_item.item_id,
@@ -1930,6 +1938,7 @@ async def test_skip_current_room_service_advances_and_dispatches_next_room(
                 ATTR_STATUS: "running",
                 CONF_ROOM_ID: 8,
                 CONF_ROOM_NAME: "Room 8",
+                CONF_ZONE: None,
             },
         ],
         ATTR_RUNNING_ITEMS: 1,
@@ -2006,6 +2015,7 @@ async def test_skip_current_room_service_sends_final_skipped_room_home(
                 ATTR_STATUS: "skipped",
                 CONF_ROOM_ID: 7,
                 CONF_ROOM_NAME: "Room 7",
+                CONF_ZONE: None,
             }
         ],
         ATTR_RUNNING_ITEMS: 0,

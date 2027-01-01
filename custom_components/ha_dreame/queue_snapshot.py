@@ -11,6 +11,7 @@ from .const import (
     ATTR_STATUS,
     CONF_ROOM_ID,
     CONF_ROOM_NAME,
+    CONF_ZONE,
 )
 from .queue_core import QueueState
 
@@ -25,6 +26,7 @@ def queue_item_snapshots(queue_state: QueueState) -> list[dict[str, Any]]:
             ATTR_STATUS: item.status,
             CONF_ROOM_ID: item.room_id,
             CONF_ROOM_NAME: item.room_name,
+            CONF_ZONE: None if item.zone is None else list(item.zone),
         }
         for item in queue_state.items
     ]
