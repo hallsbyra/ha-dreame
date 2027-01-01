@@ -493,6 +493,7 @@ def test_queue_state_round_trips_through_stored_data() -> None:
             task_status_cleared_since_dispatch=True,
             post_run_maintenance_seen=False,
             tank_interruption_seen=True,
+            start_room="hall",
         ),
     )
 
@@ -530,6 +531,17 @@ def test_tracking_stored_before_tank_memory_reads_as_no_tank_interruption() -> N
 
     assert dispatch is not None
     assert dispatch.tank_interruption_seen is False
+
+
+def test_tracking_stored_before_start_room_reads_as_unknown_start_room() -> None:
+    """Test a queue saved by an older version still loads."""
+    stored = _stored_running_queue()
+    del stored["dispatch"]["start_room"]
+
+    dispatch = queue_state_from_dict(stored).dispatch
+
+    assert dispatch is not None
+    assert dispatch.start_room is None
 
 
 def _stored_running_queue() -> dict:

@@ -119,3 +119,25 @@ async def test_dispatch_stops_after_service_failure_and_restores_state(
     assert calls == [("select", "select_option")]
     assert runtime_data.queue_state == previous_state
     assert runtime_data.queue_state.dispatch is None
+
+
+async def test_dispatch_remembers_the_start_room_and_a_retry_keeps_it(
+    hass: HomeAssistant,
+) -> None:
+    """Test tracking knows where the robot was when the room was first dispatched."""
+
+    async def _record_call(call: ServiceCall) -> None:
+        return None
+
+    hass.services.async_register("select", "select_option", _record_call)
+    hass.services.async_register(DREAME_VACUUM_DOMAIN, "vacuum_clean_segment", _record_call)
+    runtime_data = await _runtime(hass)
+    hass.states.async_set("sensor.robot_current_room", "Hall", {"room_id": 2})
+
+    await async_dispatch_current_room(hass, runtime_data, _next_state())
+    assert runtime_data.queue_state.dispatch is not None
+    assert runtime_data.queue_state.dispatch.start_room == "hall"
+
+    hass.states.async_set("sensor.robot_current_room", "Dining Room", {"room_id": 3})
+    await async_dispatch_current_room(hass, runtime_data, runtime_data.queue_state, retry_count=1)
+    assert runtime_data.queue_state.dispatch.start_room == "hall"

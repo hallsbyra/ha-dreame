@@ -1071,3 +1071,61 @@ async def test_auto_reconcile_resumes_after_transient_low_water_pause(
     assert entry.runtime_data.queue_state.current_item_id == queue_state.current_item_id
     assert entry.runtime_data.queue_state.dispatch.task_status_cleared_since_dispatch is True
     assert entry.runtime_data.queue_state.dispatch.last_command_at != run_tracking.last_command_at
+
+
+async def test_slow_room_sensor_after_leaving_the_dock_does_not_stop_the_queue(
+    hass: HomeAssistant,
+) -> None:
+    """Test a run where the cloud keeps reporting the dock's room while the next room is cleaned."""
+    segments: list[object] = []
+
+    async def _record_clean_segment(call: ServiceCall) -> None:
+        segments.append(call.data["segments"])
+
+    hass.services.async_register(
+        DREAME_VACUUM_DOMAIN, "vacuum_clean_segment", _record_clean_segment
+    )
+    vacuum_entity_id, entry = await _setup_loaded_entry(hass, commands_enabled=True)
+    runtime_data = entry.runtime_data
+    hass.states.async_set(vacuum_entity_id, "docked")
+    hass.states.async_set("sensor.dreame_robot_task_status", "completed")
+    _set_current_room(hass, 7, "Dock Room")
+    queue_state = add_room(QueueState(), room_id=1, room_name="Kitchen")
+    queue_state = add_room(queue_state, room_id=2, room_name="Hall")
+    runtime_data.set_queue_state(queue_state)
+    await hass.services.async_call(
+        DOMAIN, "start_queue", {CONF_CONFIG_ENTRY_ID: entry.entry_id}, blocking=True
+    )
+    dispatch = runtime_data.queue_state.dispatch
+    assert dispatch is not None
+    set_dispatch(
+        runtime_data,
+        replace(dispatch, last_command_at=dispatch.last_command_at - timedelta(minutes=5)),
+    )
+
+    hass.states.async_set(vacuum_entity_id, "cleaning")
+    hass.states.async_set("sensor.dreame_robot_task_status", "room_cleaning")
+    hass.states.async_set("sensor.dreame_robot_cleaning_progress", "19")
+    await hass.async_block_till_done()
+    # A short cloud outage brings the old room back as if it were a new value.
+    _set_current_room(hass, 7, "unavailable")
+    _set_current_room(hass, 7, "Dock Room")
+    await hass.async_block_till_done()
+    now = dt_util.utcnow()
+    for tick in range(1, 5):
+        await _fire_auto_reconcile_at(
+            hass, now + tick * (AUTO_RECONCILE_INTERVAL + timedelta(seconds=1))
+        )
+
+    assert runtime_data.queue_state.run_state == "running"
+    assert segments == [[1]]
+
+    _set_current_room(hass, 1, "Kitchen")
+    await hass.async_block_till_done()
+    hass.states.async_set(vacuum_entity_id, "docked")
+    _set_current_room(hass, 7, "Dock Room")
+    hass.states.async_set("sensor.dreame_robot_task_status", "completed")
+    await hass.async_block_till_done()
+
+    assert [item.status for item in runtime_data.queue_state.items] == ["completed", "running"]
+    assert segments == [[1], [2]]

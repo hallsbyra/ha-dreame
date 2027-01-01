@@ -20,6 +20,7 @@ TRACKING_FIELDS = (
     "post_run_maintenance_seen",
     "active_room_confirmed_since_dispatch",
     "tank_interruption_seen",
+    "start_room",
 )
 
 
@@ -970,3 +971,70 @@ def test_dirty_tank_blocks_automatic_dispatch_retry() -> None:
 
     assert decision.action == "hold"
     assert decision.reasons == ("dirty_water_tank_not_ready",)
+
+
+@pytest.mark.parametrize("retries", [0, 2])
+@pytest.mark.parametrize("progress", [None, 0, 19, 95])
+def test_reconcile_room_unchanged_since_dispatch_is_no_mismatch_evidence(
+    progress: int | None, retries: int
+) -> None:
+    """Test a lagging room sensor that still shows where the robot started only holds."""
+    decision = _decision(
+        expected_room_id=4,
+        expected_room_name="Living Room",
+        observed_room_id=7,
+        observed_room_name="Hall",
+        start_room="hall",
+        cleaning_progress=progress,
+        dispatch_retry_count=retries,
+        seconds_since_last_command=300,
+    )
+
+    assert decision.action == "hold"
+    assert decision.tracking.active_room_confirmed_since_dispatch is False
+    assert decision.tracking.dispatch_retry_count == retries
+    assert decision.reasons == ("active_room_unchanged_since_dispatch:expected_4:observed_7",)
+
+
+def test_reconcile_start_room_is_matched_by_id_without_names() -> None:
+    """Test the start room is recognized when the room sensor has no names."""
+    decision = _decision(
+        expected_room_id=4,
+        observed_room_id=7,
+        start_room="7",
+        cleaning_progress=19,
+        seconds_since_last_command=300,
+    )
+
+    assert decision.action == "hold"
+
+
+def test_reconcile_mismatch_in_another_room_than_the_start_room_still_retries() -> None:
+    """Test cleaning in a third room is still wrong-room evidence."""
+    decision = _decision(
+        expected_room_id=4,
+        expected_room_name="Living Room",
+        observed_room_id=3,
+        observed_room_name="Dining Room",
+        start_room="hall",
+        cleaning_progress=19,
+        seconds_since_last_command=300,
+    )
+
+    assert decision.action == "retry"
+
+
+def test_reconcile_completion_in_the_start_room_is_still_not_credited() -> None:
+    """Test a task that never left the start room cannot complete another room."""
+    decision = _decision(
+        vacuum_state="docked",
+        task_status="completed",
+        expected_room_id=4,
+        expected_room_name="Living Room",
+        observed_room_id=7,
+        observed_room_name="Hall",
+        start_room="hall",
+        seconds_since_last_command=300,
+    )
+
+    assert decision.fail_reason == "task_completed_unconfirmed_room:expected_4:observed_7"
