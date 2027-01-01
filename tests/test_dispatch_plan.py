@@ -5,7 +5,7 @@ import pytest
 from custom_components.ha_dreame.const import DREAME_VACUUM_DOMAIN
 from custom_components.ha_dreame.dispatch_plan import (
     DispatchServiceCall,
-    build_room_dispatch_plan,
+    build_dispatch_plan,
 )
 from custom_components.ha_dreame.queue_core import InvalidOperation, QueueItem
 
@@ -14,7 +14,7 @@ def test_build_room_dispatch_plan_returns_clean_segment_call() -> None:
     """Test a basic queue item plans exactly one segment clean command."""
     item = QueueItem(item_id="item-1", room_id=7, room_name="Room 7")
 
-    plan = build_room_dispatch_plan(item, vacuum_entity_id="vacuum.robot")
+    plan = build_dispatch_plan(item, vacuum_entity_id="vacuum.robot")
 
     assert plan == (
         DispatchServiceCall(
@@ -65,7 +65,7 @@ def test_build_room_dispatch_plan_applies_profile_payloads(
         overrides=overrides,
     )
 
-    plan = build_room_dispatch_plan(item, vacuum_entity_id="vacuum.robot")
+    plan = build_dispatch_plan(item, vacuum_entity_id="vacuum.robot")
 
     assert plan == (
         DispatchServiceCall(
@@ -95,7 +95,7 @@ def test_build_room_dispatch_plan_adds_advanced_custom_cleaning_call() -> None:
         },
     )
 
-    plan = build_room_dispatch_plan(item, vacuum_entity_id="vacuum.robot")
+    plan = build_dispatch_plan(item, vacuum_entity_id="vacuum.robot")
 
     assert plan == (
         DispatchServiceCall(
@@ -135,7 +135,7 @@ def test_build_room_dispatch_plan_requires_repeats_for_advanced_overrides() -> N
     )
 
     with pytest.raises(InvalidOperation, match="Advanced overrides require repeats"):
-        build_room_dispatch_plan(item, vacuum_entity_id="vacuum.robot")
+        build_dispatch_plan(item, vacuum_entity_id="vacuum.robot")
 
 
 def test_build_room_dispatch_plan_skips_advanced_call_on_retry() -> None:
@@ -152,7 +152,7 @@ def test_build_room_dispatch_plan_skips_advanced_call_on_retry() -> None:
         },
     )
 
-    plan = build_room_dispatch_plan(
+    plan = build_dispatch_plan(
         item,
         vacuum_entity_id="vacuum.robot",
         retry_count=1,
@@ -183,7 +183,7 @@ def test_build_room_dispatch_plan_rejects_invalid_profiles() -> None:
     )
 
     with pytest.raises(InvalidOperation, match="Both suction and moisture are disabled"):
-        build_room_dispatch_plan(item, vacuum_entity_id="vacuum.robot")
+        build_dispatch_plan(item, vacuum_entity_id="vacuum.robot")
 
 
 @pytest.mark.parametrize(
@@ -213,7 +213,7 @@ def test_build_room_dispatch_plan_switches_mismatched_cleaning_mode_first(
         overrides=overrides,
     )
 
-    plan = build_room_dispatch_plan(
+    plan = build_dispatch_plan(
         item,
         vacuum_entity_id="vacuum.robot",
         current_cleaning_mode=current_mode,
@@ -255,7 +255,7 @@ def test_build_room_dispatch_plan_keeps_matching_or_unobserved_cleaning_mode(
         overrides=overrides,
     )
 
-    plan = build_room_dispatch_plan(
+    plan = build_dispatch_plan(
         item,
         vacuum_entity_id="vacuum.robot",
         current_cleaning_mode=current_mode,
@@ -273,7 +273,7 @@ def test_build_room_dispatch_plan_switches_mode_before_custom_cleaning() -> None
         overrides={"cleaning_route": 3, "repeats": 1},
     )
 
-    plan = build_room_dispatch_plan(
+    plan = build_dispatch_plan(
         item,
         vacuum_entity_id="vacuum.robot",
         current_cleaning_mode="mopping",
