@@ -38,7 +38,11 @@ class QueueItem:
 
 @dataclass(frozen=True)
 class DispatchTracking:
-    """Reconcile memory about the current room since its last robot command."""
+    """Reconcile memory about the current room since its last robot command.
+
+    `start_room` is the `room_key` the robot reported when the room was first dispatched,
+    or None when it was unknown.
+    """
 
     last_command_at: datetime
     dispatch_retry_count: int = 0
@@ -46,6 +50,7 @@ class DispatchTracking:
     task_status_cleared_since_dispatch: bool = False
     post_run_maintenance_seen: bool = False
     tank_interruption_seen: bool = False
+    start_room: str | None = None
 
 
 @dataclass(frozen=True)
@@ -365,6 +370,7 @@ def queue_state_to_dict(state: QueueState) -> dict[str, Any]:
             "task_status_cleared_since_dispatch": dispatch.task_status_cleared_since_dispatch,
             "post_run_maintenance_seen": dispatch.post_run_maintenance_seen,
             "tank_interruption_seen": dispatch.tank_interruption_seen,
+            "start_room": dispatch.start_room,
         },
     }
 
@@ -423,6 +429,7 @@ def _dispatch_from_dict(data: object) -> DispatchTracking:
         tank_interruption_seen=bool(
             _field(data, "tank_interruption_seen", bool, optional=True) or False
         ),
+        start_room=_field(data, "start_room", str, optional=True),
     )
 
 

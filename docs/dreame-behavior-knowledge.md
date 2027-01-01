@@ -295,6 +295,21 @@ examples only.
   supporting progress and activity context.
 - Test implication: cover early mismatch at zero or unavailable progress as non-fatal.
 
+### Current Room Can Lag Until Long After Cleaning Has Started
+
+- Confidence: `Observed` (2027-01-01)
+- Behavior: with a slow cloud, `current_room` kept showing the dock's room for a minute after the
+  robot had started cleaning another room with progress above zero. Progress 19 was reported 35
+  seconds before the room changed. A short outage also re-announces the old room, so the sensor's
+  change time does not tell a fresh value from a stale one.
+- Controller implication: remember the room the robot reported when the queued room was first
+  dispatched. Seeing that same room is no evidence of wrong-room cleaning, at any progress: hold,
+  without redispatching and without using the retry budget. Another room than the start room is
+  still judged by the mismatch rules. If the task completes without the queued room ever being
+  confirmed, the queue still becomes `out_of_sync` rather than credit the room.
+- Test implication: cover the start room at unknown, low and high progress, a re-announced start
+  room after an outage, a third room, and completion in the start room.
+
 ### Low Positive Progress Can Still Be Transition Noise
 
 - Confidence: `Observed`

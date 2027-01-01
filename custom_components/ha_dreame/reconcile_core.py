@@ -75,6 +75,15 @@ def is_meaningful_error(error_code: str) -> bool:
     return error_code not in NO_ERROR_CODES and error_code not in ADVISORY_ERROR_CODES
 
 
+def room_key(observation: Observation) -> str | None:
+    """Return a comparable key for the observed room, or None when it is unknown."""
+    name = _normalize(observation.observed_room_name)
+    if name:
+        return name
+    room_id = observation.observed_room_id
+    return None if room_id is None else str(room_id)
+
+
 def decide(
     observation: Observation,
     item: QueueItem,
@@ -223,6 +232,12 @@ def decide(
         # acted on.
         if confirmed:
             return hold(f"active_room_mismatch_after_confirmation:{expected_observed}")
+
+        # The room sensor can lag the robot by minutes, and a cloud reconnect re-announces
+        # the old value. The room the robot started from therefore says nothing about where
+        # it cleans now; an unconfirmed completion there is still not credited.
+        if tracking.start_room is not None and room_key(observation) == tracking.start_room:
+            return hold(f"active_room_unchanged_since_dispatch:{expected_observed}")
 
         progress = observation.cleaning_progress
         if progress is not None and progress < ACTIVE_ROOM_MISMATCH_MIN_PROGRESS:
