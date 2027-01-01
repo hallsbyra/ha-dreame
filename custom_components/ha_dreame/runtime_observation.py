@@ -20,6 +20,7 @@ from .const import (
     optional_entity_id,
 )
 from .reconcile_core import Observation
+from .wash_policy import WashSettings
 
 
 ABSENT_STATES = {"", "unknown", "unavailable", "none", "null"}
@@ -86,6 +87,20 @@ def observed_entity_ids(
         *(getattr(entity_ids, field.name) for field in fields(entity_ids)),
         companion_entity_id(vacuum_entity_id, "sensor", "dirty_water_tank_status"),
         companion_entity_id(vacuum_entity_id, "sensor", "status"),
+        companion_entity_id(vacuum_entity_id, "sensor", "cleaned_area"),
+    )
+
+
+def read_wash_settings(hass: HomeAssistant, vacuum_entity_id: str) -> WashSettings:
+    """Read how often the robot is set to wash its mop."""
+
+    def _value(domain: str, suffix: str) -> State | None:
+        return hass.states.get(companion_entity_id(vacuum_entity_id, domain, suffix))
+
+    return WashSettings(
+        enabled={"on": True, "off": False}.get(_state_value(_value("switch", "self_clean"))),
+        frequency=normalize_signal(_state_value(_value("select", "self_clean_frequency"))),
+        area_limit=_int_state_value(_value("number", "self_clean_area")),
     )
 
 
@@ -169,6 +184,10 @@ def build_runtime_reconcile_observation(
         is_post_run_maintenance_state=_is_post_run_maintenance_state(
             robot_state,
             self_wash_base_status,
+        ),
+        is_heading_home=normalize_signal(robot_state) == "returning",
+        cleaned_area=_int_state_value(
+            hass.states.get(companion_entity_id(vacuum_entity_id, "sensor", "cleaned_area"))
         ),
     )
 

@@ -312,7 +312,7 @@ examples only.
 
 ### A Zone Is Recognized By Its Task
 
-- Confidence: `Inferred` from the `dreame_vacuum` source; not yet observed in a queue run.
+- Confidence: `Observed` (2027-01-01) for one zone alone in the queue, started from the dock.
 - Behavior: `vacuum_clean_zone` reports `task_status=zone_cleaning`. The robot may cross several
   rooms, so `current_room` says nothing about a zone. `dreame_vacuum` sets the status itself when
   it sends the command, before the robot has answered.
@@ -322,6 +322,31 @@ examples only.
   was cleaned. Per-segment custom cleaning does not apply to a zone and is left out.
 - Test implication: cover confirmation in any room, the first seconds after dispatch, a replayed
   completion, a foreign task, dock prep, pause, and a zone between two rooms.
+
+### The Next Item Can Be Sent While The Robot Heads Home
+
+- Confidence: `Observed` (2027-01-01) for zone to zone; rooms follow the same rule but have not
+  been observed.
+- Behavior: every start from the dock with the mop in use begins with a mop wash of two to three
+  minutes, however little was mopped. The robot's "wash by area / time / room" setting only applies
+  within one job, and each queue item is its own job.
+- Behavior: a job that is done reports progress 100 and state `returning` while `task_status` still
+  names the job; `completed` follows only in the dock. All 20 finished jobs over ten days looked
+  like this. A return to wash mid-job reported `returning_to_wash` and progress 95.
+- Behavior: a command sent in that moment is accepted. The robot turned around, did not wash, and
+  was cleaning the next zone 20 seconds later. Two seconds after the command `task_status` showed
+  `completed` for the old job for about two seconds.
+- Behavior: with self-clean turned off, or in `sweeping` mode, the robot also leaves the dock
+  without washing. With self-clean off it still washed after the job.
+- Controller implication: when a confirmed item reports this, complete it and send the next one if
+  the robot's own wash setting allows (`wash_policy.py`): by area until the area since the last
+  wash reaches the limit, by room only for zones, always when sweeping or when self-clean is off.
+  Anything unknown, another cleaning mode, or stored room settings goes by the dock as before. The
+  area is checked after each item, so the last one can pass the limit.
+- Controller implication: never credit a completion within one retry interval of a command, not
+  even for a confirmed room: a room sent to where the robot already is confirms at once.
+- Test implication: cover progress below 100, `returning_to_wash`, problems, an unconfirmed item,
+  the replayed completion, the area limit over several items, a mode change, and the last item.
 
 ### Low Positive Progress Can Still Be Transition Noise
 

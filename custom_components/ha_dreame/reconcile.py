@@ -11,7 +11,7 @@ from homeassistant.core import Context, HomeAssistant
 
 from .audit import async_call_robot_service, record_activity
 from .const import VACUUM_DOMAIN
-from .dispatch_executor import async_dispatch_current_room
+from .dispatch_executor import async_dispatch_current_room, next_item_may_follow
 from .queue_core import (
     DispatchTracking,
     QueueItem,
@@ -56,7 +56,14 @@ def evaluate_reconcile(
         item,
         tracking,
         seconds,
-        decide(observation, item, tracking, seconds),
+        decide(
+            observation,
+            item,
+            tracking,
+            seconds,
+            may_continue=observation.is_heading_home
+            and next_item_may_follow(hass, runtime_data, observation),
+        ),
     )
 
 

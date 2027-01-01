@@ -11,9 +11,17 @@ from homeassistant.exceptions import HomeAssistantError
 from .audit import async_call_robot_service
 from .const import companion_entity_id
 from .dispatch_plan import DispatchServiceCall, build_dispatch_plan
-from .queue_core import DispatchTracking, QueueError, QueueState, current_item
-from .reconcile_core import room_key
+from .queue_core import (
+    DispatchTracking,
+    QueueError,
+    QueueState,
+    complete_current_room,
+    current_item,
+)
+from .reconcile_core import Observation, room_key, unwashed_area
 from .runtime import HaDreameRuntimeData
+from .runtime_observation import normalize_signal, read_wash_settings
+from .wash_policy import may_skip_dock
 
 
 def current_room_dispatch_plan(
@@ -40,6 +48,37 @@ def current_room_dispatch_plan(
         raise HomeAssistantError(str(err)) from err
 
 
+def next_item_may_follow(
+    hass: HomeAssistant,
+    runtime_data: HaDreameRuntimeData,
+    observation: Observation,
+) -> bool:
+    """Return whether the next item can be sent when the current one is done, without docking."""
+    state = runtime_data.queue_state
+    if state.dispatch is None:
+        return False
+    next_state = complete_current_room(state)
+    next_item = current_item(next_state)
+    if next_item is None:
+        return False
+    try:
+        plan = current_room_dispatch_plan(hass, runtime_data, next_state)
+    except HomeAssistantError:
+        return False
+    # Changing the cleaning mode or stored room settings is left for the dock.
+    if len(plan) != 1:
+        return False
+    mode = hass.states.get(
+        companion_entity_id(runtime_data.vacuum_entity_id, "select", "cleaning_mode")
+    )
+    return may_skip_dock(
+        normalize_signal(mode.state if mode is not None else ""),
+        read_wash_settings(hass, runtime_data.vacuum_entity_id),
+        unwashed_area(observation, state.dispatch),
+        next_item,
+    )
+
+
 async def async_dispatch_current_room(
     hass: HomeAssistant,
     runtime_data: HaDreameRuntimeData,
@@ -61,12 +100,10 @@ async def async_dispatch_current_room(
     # A retry continues the same attempt: the robot may be on its way, so its room now says
     # nothing new about where it started.
     first_dispatch = next_state.dispatch if retry_count else None
-    start_room = (
-        room_key(runtime_data.observe(hass))
-        if first_dispatch is None
-        else first_dispatch.start_room
-    )
+    observation = runtime_data.observe(hass)
+    start_room = room_key(observation) if first_dispatch is None else first_dispatch.start_room
     previous_queue_state = runtime_data.queue_state
+    previous_dispatch = previous_queue_state.dispatch
     runtime_data.set_queue_state(
         replace(
             next_state,
@@ -74,6 +111,12 @@ async def async_dispatch_current_room(
                 last_command_at=datetime.now(UTC),
                 dispatch_retry_count=retry_count,
                 start_room=start_room,
+                # The robot may still be out with a used mop; a wash resets this.
+                unwashed_area_before=(
+                    0
+                    if previous_dispatch is None
+                    else unwashed_area(observation, previous_dispatch)
+                ),
             ),
         )
     )

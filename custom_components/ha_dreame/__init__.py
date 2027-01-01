@@ -63,6 +63,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     _register_auto_reconcile_interval(hass, entry)
     _register_current_room_listener(hass, entry)
     _register_task_status_listener(hass, entry)
+    _register_heading_home_listener(hass, entry)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     _LOGGER.info(
         "Loaded %s config entry %s for %s",
@@ -290,6 +291,53 @@ def _register_current_room_listener(
             hass,
             current_room_entity_id,
             _schedule_current_room_reconcile,
+        )
+    )
+
+
+def _register_heading_home_listener(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Reconcile as soon as the robot turns home, so that the next item can follow at once."""
+    runtime_data = entry.runtime_data
+    if not runtime_data.commands_enabled:
+        return
+
+    ids = runtime_data.observation_entity_ids
+
+    @callback
+    def _schedule_heading_home_reconcile(event: Event[EventStateChangedData]) -> None:
+        old_state = event.data["old_state"]
+        new_state = event.data["new_state"]
+        if new_state is None or (old_state is not None and old_state.state == new_state.state):
+            return
+        vacuum_state = hass.states.get(runtime_data.vacuum_entity_id)
+        if vacuum_state is None or vacuum_state.state.lower() != "returning":
+            return
+
+        context = _active_reconcile_context(runtime_data)
+        if context is None:
+            return
+        run_id, item_id = context
+        entry.async_create_task(
+            hass,
+            _async_auto_reconcile_tick(
+                hass,
+                entry,
+                expected_run_id=run_id,
+                expected_item_id=item_id,
+            ),
+            name=f"{DOMAIN} heading home reconcile",
+        )
+
+    # The entities of one robot update change one after another, in no certain order.
+    entry.async_on_unload(
+        async_track_state_change_event(
+            hass,
+            [
+                runtime_data.vacuum_entity_id,
+                ids.robot_state_entity_id,
+                ids.cleaning_progress_entity_id,
+            ],
+            _schedule_heading_home_reconcile,
         )
     )
 

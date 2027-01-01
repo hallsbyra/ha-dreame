@@ -100,6 +100,12 @@ between rooms like any other item and takes the same suction, water and repeat o
 `queue_items` its `room_id` is `null` and `zone` holds the coordinates; for a room `zone` is
 `null`.
 
+When an item is done and another is waiting, the queue sends it while the robot heads home, so
+that it neither docks nor washes the mop in between. The robot's own wash setting still decides:
+with "by area" it goes home once the area since the last wash has reached the limit, with "by
+room" only zones follow directly, and when only vacuuming it never needs to. It also goes home
+when the next item needs another cleaning mode, and when a setting cannot be read.
+
 After a failed run (`out_of_sync` or `blocked`), `clear_pending_queue` resets the queue.
 While untouched rooms are still pending, `start_queue` runs them under the normal Start
 rules.

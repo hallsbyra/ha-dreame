@@ -15,6 +15,7 @@ DISPATCH_RETRY_INTERVAL_SEC = 20
 DISPATCH_RETRY_MAX = 2
 ACTIVE_ROOM_MISMATCH_MIN_PROGRESS = 1
 ACTIVE_ROOM_MISMATCH_MAX_PROGRESS = 90
+FINISHED_PROGRESS = 100
 NO_ERROR_CODES = frozenset({"", "unknown", "unavailable", "no_error"})
 # Reported after a finished task; the robot can still clean, so it is not an error.
 ADVISORY_ERROR_CODES = frozenset({"clean_mop_pad"})
@@ -54,6 +55,10 @@ class Observation:
     dock_prep_resume_ready: bool = False
     is_mop_maintenance_state: bool = False
     is_post_run_maintenance_state: bool = False
+    # Returning for no stated reason, as opposed to returning to wash or swap the mop.
+    is_heading_home: bool = False
+    # Square meters in the current job.
+    cleaned_area: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -85,13 +90,25 @@ def room_key(observation: Observation) -> str | None:
     return None if room_id is None else str(room_id)
 
 
+def unwashed_area(observation: Observation, tracking: DispatchTracking) -> int:
+    """Return the area cleaned since the mop was last washed, over all items since then."""
+    return tracking.unwashed_area_before + max(
+        0, (observation.cleaned_area or 0) - tracking.area_at_wash
+    )
+
+
 def decide(
     observation: Observation,
     item: QueueItem,
     tracking: DispatchTracking,
     seconds_since_command: float,
+    *,
+    may_continue: bool = False,
 ) -> Decision:
-    """Decide one tick while `item` awaits completion under `tracking`."""
+    """Decide one tick while `item` awaits completion under `tracking`.
+
+    `may_continue` tells that the next item can be sent without the robot docking first.
+    """
     vacuum = _normalize(observation.vacuum_state)
     if observation.robot_paused and vacuum != "error":
         vacuum = "paused"
@@ -110,6 +127,11 @@ def decide(
     tank_problem = observation.water_tank_block_reason or error in TANK_ERROR_CODES
     if tank_problem and not tracking.tank_interruption_seen:
         tracking = replace(tracking, tank_interruption_seen=True)
+
+    if observation.is_dock_prep_state:
+        tracking = replace(
+            tracking, unwashed_area_before=0, area_at_wash=observation.cleaned_area or 0
+        )
 
     def hold(*extra: str, **changes: Any) -> Decision:
         return Decision("hold", replace(tracking, **changes), (*reasons, *extra))
@@ -151,6 +173,10 @@ def decide(
             # fresh dispatch. Give an unconfirmed room one retry interval to show itself.
             if not confirmed and seconds_since_command < DISPATCH_RETRY_INTERVAL_SEC:
                 return hold("task_status_completed_unconfirmed_room_waiting")
+            # A room sent to where the robot already is confirms at once, and the previous
+            # task's completion can still follow seconds later.
+            if seconds_since_command < DISPATCH_RETRY_INTERVAL_SEC:
+                return hold("task_status_completed_just_dispatched_waiting")
             # A zone has no room to compare with, so only its own task is evidence.
             if not confirmed and item.zone is not None:
                 return fail(
@@ -218,6 +244,18 @@ def decide(
         if is_meaningful_error(error):
             return wait_for_user_action()
         return hold("vacuum_paused_waiting")
+
+    if (
+        may_continue
+        and confirmed
+        and vacuum == "returning"
+        and observation.is_heading_home
+        and observation.cleaning_progress == FINISHED_PROGRESS
+        and task not in {"", "unknown", "unavailable"}
+        and not is_meaningful_error(error)
+        and seconds_since_command >= DISPATCH_RETRY_INTERVAL_SEC
+    ):
+        return Decision("complete", tracking, (*reasons, "finished_continue_without_dock"))
 
     if vacuum in ACTIVE_STATES or observation.is_dock_prep_state:
         room_matches = (
