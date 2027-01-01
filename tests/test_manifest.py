@@ -19,6 +19,15 @@ def test_manifest_matches_domain_and_title() -> None:
     assert manifest["version"]
 
 
+def test_integration_ships_no_dashboard_card() -> None:
+    """Test the integration is backend only and serves no frontend files."""
+    manifest = json.loads(Path("custom_components/ha_dreame/manifest.json").read_text())
+
+    assert manifest["dependencies"] == ["dreame_vacuum"]
+    assert not Path("custom_components", DOMAIN, "frontend").exists()
+    assert not Path("frontend").exists()
+
+
 def test_hacs_manifest_is_integration_repo() -> None:
     """Test the repository has the expected HACS integration layout."""
     hacs_manifest = json.loads(Path("hacs.json").read_text())

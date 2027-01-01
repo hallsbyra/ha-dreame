@@ -42,7 +42,7 @@ def test_pyright_config_scopes_release_type_gate_to_integration_code() -> None:
     config = json.loads(PYRIGHT_CONFIG.read_text(encoding="utf-8"))
 
     assert config["include"] == ["custom_components/ha_dreame"]
-    assert "custom_components/ha_dreame/frontend" in config["exclude"]
+    assert config["exclude"] == ["tests"]
     assert config["pythonVersion"] == "3.13"
     assert config["typeCheckingMode"] == "basic"
     assert "reportMissingImports" not in config
@@ -67,7 +67,6 @@ def test_alpha_test_plan_is_linked_and_public_safe() -> None:
         "## HACS Prerelease Versions",
         "## Install Candidate",
         "## Read-Only Smoke Test",
-        "## Dashboard Card Smoke Test",
         "## Controlled Command Smoke Test",
         "## Rollback",
         "## Evidence To Capture",
