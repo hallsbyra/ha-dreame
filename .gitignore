@@ -5,5 +5,3 @@ __pycache__/
 .coverage
 htmlcov/
 .venv/
-dist/
-node_modules/

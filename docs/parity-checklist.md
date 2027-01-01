@@ -22,16 +22,16 @@ target is now the standalone HACS integration.
 
 | Capability | Status | Evidence | Remaining gate |
 |---|---|---|---|
-| Queue add room | `Ported` | `ha_dreame.add_queue_room`, queue-core/service tests, packaged card add buttons | Runtime observation during continued alpha use |
+| Queue add room | `Ported` | `ha_dreame.add_queue_room`, queue-core/service tests | Runtime observation during continued alpha use |
 | Queue start | `Ported` | `ha_dreame.start_queue`, command-gated dispatch tests | Controlled command smoke with one low-risk room |
-| Queue cancel | `Ported` | `ha_dreame.cancel_queue`, service/card tests | Controlled command smoke |
-| Queue skip current room | `Ported` | `ha_dreame.skip_current_room`, service/card tests | Controlled command smoke |
-| Mid-run pending edits | `Ported` | remove, move, clear-pending, and pending override service/card tests | Runtime observation during a real running queue |
+| Queue cancel | `Ported` | `ha_dreame.cancel_queue`, service tests | Controlled command smoke |
+| Queue skip current room | `Ported` | `ha_dreame.skip_current_room`, service tests | Controlled command smoke |
+| Mid-run pending edits | `Ported` | remove, move, clear-pending, and pending override service tests | Runtime observation during a real running queue |
 | Terminal add starts fresh | `Ported` | queue-core terminal-state add-room regression coverage | Observe after real completed/canceled/out-of-sync alpha runs |
-| Queue run states | `Ported` | sensor/card state coverage for idle, running, completed, blocked, out-of-sync, and error guidance | Runtime observation for each state reached naturally |
+| Queue run states | `Ported` | sensor state coverage for idle, running, completed, blocked, out-of-sync, and error guidance | Runtime observation for each state reached naturally |
 | Per-room item states | `Ported` | queue snapshots expose pending, running, completed, skipped, and canceled item state | Runtime observation during controlled command smoke |
-| Global default cleaning settings | `Deferred` | legacy behavior exists, but public alpha currently focuses on item overrides and runtime entities | Decide before beta whether this is config-entry option scope or card/user-profile scope |
-| Map image below queue controls | `Deferred` | not required for safe alpha queue control | Decide before RC whether map belongs in this card or remains a separate dashboard concern |
+| Global default cleaning settings | `Deferred` | legacy behavior exists, but public alpha currently focuses on item overrides and runtime entities | Decide before beta whether this is config-entry option scope |
+| Map image below queue controls | `Deferred` | not required for safe alpha queue control | None; maps belong in the user interface |
 | Notifications and voice side effects | `Deferred` | legacy convenience behavior, not required for standalone queue safety | Revisit after command parity and cutover planning |
 
 ## Services And Command Safety
@@ -44,9 +44,9 @@ target is now the standalone HACS integration.
 | Manual control preflight | `Ported` | `ha_dreame.get_control_readiness` reports command gate, queue state, vacuum availability, companion entities, and available actions without dispatching commands | Use before each controlled command smoke |
 | Start dispatch payload planning | `Ported` | pure dispatch-plan tests cover payload shape before runtime execution | Controlled command smoke against real robot |
 | Runtime command executor | `Ported` | command-gated executor tests cover disabled gate and service-call failures | Controlled command smoke |
-| Running override controls | `Ported` | PR #100 backend service and PR #101 packaged card controls; alpha.2 installed | Visual/runtime validation while an item is actually running |
+| Running override controls | `Ported` | PR #100 backend service; alpha.2 installed | Visual/runtime validation while an item is actually running |
 | Running override command gate | `Runtime validated` | alpha.2 HAOS smoke confirmed disabled gate blocks `update_running_override` | Recheck during controlled command smoke after enabling commands |
-| Interrupted run Continue/End controls | `Ported` | HACS card and `resume_queue` service expose command-gated Continue/End for paused/error active runs | Controlled smoke after installing the next alpha |
+| Interrupted run Continue/End controls | `Ported` | `resume_queue` and `cancel_queue` services expose command-gated Continue/End for paused/error active runs | Controlled smoke after installing the next alpha |
 | No parallel active control | `Ported` | docs and command gate require a deliberate test window | Operator discipline during alpha/beta testing |
 
 ## Runtime Reconciliation
@@ -69,14 +69,7 @@ target is now the standalone HACS integration.
 
 | Capability | Status | Evidence | Remaining gate |
 |---|---|---|---|
-| HACS packaged card resource | `Runtime validated` | alpha.1 and alpha.2 HAOS smoke confirmed resource serving | Continue cache/reload observation |
-| Lovelace editor | `Ported` | editor tests and packaged editor chunk verification | Manual UI check after each release candidate |
-| Queue rendering | `Ported` | card tests cover idle, running, completed, out-of-sync, and blocked guidance | Visual check during real alpha use |
-| Add/remove/move/clear controls | `Runtime validated` | frontend service-call tests, HAOS card smoke, and primary-path use | Continue observation during normal use |
-| Pending override controls | `Ported` | frontend override tests and service tests | Runtime observation |
-| Active start/cancel/skip controls | `Ported` | frontend tests and command-gated services | Controlled command smoke |
-| Running override visual controls | `Ported` | frontend tests and alpha.2 installed bundle | Visual validation during a real running state |
-| Legacy card exact visual style | `Obsolete` | new card is standalone and HACS-scoped | Keep improving usability, not pixel parity |
+| Packaged dashboard card | `Obsolete` | removed after alpha.16; user interfaces use the queue status sensor and services | None |
 
 ## Release Gates
 

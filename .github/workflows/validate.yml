@@ -14,12 +14,3 @@ jobs:
 
       - name: Validate Python
         run: ./scripts/dev python-check
-
-  frontend:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Validate frontend
-        run: ./scripts/dev frontend-check

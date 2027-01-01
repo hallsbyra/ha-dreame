@@ -6,8 +6,7 @@
   ],
   "config_flow": true,
   "dependencies": [
-    "dreame_vacuum",
-    "http"
+    "dreame_vacuum"
   ],
   "documentation": "https://github.com/hallsbyra/ha-dreame",
   "integration_type": "service",

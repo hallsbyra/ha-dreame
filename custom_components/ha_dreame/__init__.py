@@ -5,10 +5,8 @@ from __future__ import annotations
 import asyncio
 from datetime import datetime, timedelta
 import logging
-from pathlib import Path
 from typing import Any
 
-from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
@@ -40,10 +38,6 @@ _LOGGER = logging.getLogger(__name__)
 PLATFORMS: list[Platform] = [Platform.SENSOR]
 AUTO_RECONCILE_INTERVAL = timedelta(seconds=20)
 CONFIG_SCHEMA = cv.empty_config_schema(DOMAIN)
-FRONTEND_CARD_FILENAME = "ha-dreame-queue-card.js"
-FRONTEND_STATIC_PATH = Path(__file__).parent / "frontend"
-FRONTEND_STATIC_URL_PATH = f"/{DOMAIN}/frontend"
-_FRONTEND_STATIC_REGISTERED = f"{DOMAIN}_frontend_static_registered"
 CONFIG_ENTRY_VERSION = 1
 QUEUE_STORAGE_VERSION = 1
 _REMOVED_AUTO_RECONCILE = "auto_reconcile_enabled"
@@ -52,7 +46,6 @@ _REMOVED_AUTO_RECONCILE = "auto_reconcile_enabled"
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     """Set up the integration from YAML."""
     hass.data.setdefault(DOMAIN, {})
-    await _async_register_frontend_static_path(hass)
     return True
 
 
@@ -62,7 +55,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     runtime_data = _build_runtime_data(hass, entry, store, await _async_restore_queue(store, entry))
 
     hass.data.setdefault(DOMAIN, {})
-    await _async_register_frontend_static_path(hass)
     async_register_services(hass)
     entry.runtime_data = runtime_data
     entry.async_on_unload(register_external_command_audit(hass, runtime_data))
@@ -94,23 +86,6 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.config_entries.async_update_entry(entry, options=options, minor_version=2)
         _LOGGER.info("Migrated %s config entry %s to version 1.2", DOMAIN, entry.entry_id)
     return True
-
-
-async def _async_register_frontend_static_path(hass: HomeAssistant) -> None:
-    """Serve packaged frontend assets from a namespaced integration URL."""
-    if hass.data.get(_FRONTEND_STATIC_REGISTERED):
-        return
-
-    await hass.http.async_register_static_paths(
-        [
-            StaticPathConfig(
-                FRONTEND_STATIC_URL_PATH,
-                str(FRONTEND_STATIC_PATH),
-                False,
-            )
-        ]
-    )
-    hass.data[_FRONTEND_STATIC_REGISTERED] = True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

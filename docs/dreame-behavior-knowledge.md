@@ -54,8 +54,8 @@ examples only.
   had prevented the user from registering their intent.
 - Controller behavior: with robot commands allowed (which also runs automatic
   reconciliation), Start accepts a tank-blocked queue as `waiting_for_tanks`, leaving its rooms pending.
-  The card confirms that it will start automatically when the tanks and robot are
-  ready, and offers Cancel. Adding rooms alone never arms automatic start.
+  A user interface should confirm that it will start automatically when the tanks and robot are
+  ready, and offer Cancel. Adding rooms alone never arms automatic start.
 - The existing 20-second reconcile interval releases the request once both tank
   sensors are ready and the robot has no other active task, pause, error or loss
   of availability. Cancel, clearing the queue, or removing its last room disarms
@@ -86,7 +86,7 @@ examples only.
   allows each queue action or blocks it with a stable reason code. Services reject
   with that code, the queue status sensor publishes `allowed_actions` and
   `blocked_reasons` (recomputed on robot state changes, written only when they change),
-  and the card renders them. Start and the tank-wait release share one readiness rule:
+  and user interfaces render them. Start and the tank-wait release share one readiness rule:
   the vacuum is available, no previous task is active (an absent task status counts as
   none), and the robot is not cleaning, returning, paused or in error. A tank problem
   turns Start into a waiting start instead of a rejection. Start therefore no longer
@@ -94,8 +94,7 @@ examples only.
   it used to. Cancel applies only to a running or waiting queue, and canceling a waiting
   start needs no command gate because it sends no robot command.
 - Test implication: pure control-state coverage per reason, service rejections carrying
-  the reason, readiness and sensor attributes, sensor recomputation on robot changes,
-  and card rendering from the attributes with a fail-safe for an older backend.
+  the reason, readiness and sensor attributes, and sensor recomputation on robot changes.
 
 ### Paused Tasks Hidden By Docked/Drying State (2026-09-05)
 
@@ -108,7 +107,7 @@ examples only.
   manual resume and automatic recovery. Present but unavailable tank sensors also
   block; an absent optional sensor remains compatible with existing installations.
 - A pause with no tank problem in the current room still requires explicit continuation;
-  paused drying is not treated as paused washing. The card shows `Paused` and the tank
+  paused drying is not treated as paused washing. Show `Paused` and the tank
   problem instead of claiming that a room is being cleaned.
 - Regression coverage exercises the combined signals, tank recovery and command gates.
 
@@ -359,8 +358,8 @@ examples only.
   appended after them and inherits the last remaining room's overrides like any appended room
   (with no remaining rooms it inherits nothing). Drop the review room again once a later run
   reaches a terminal state that is not a failure.
-- Run remaining: the card offers "Run remaining" next to Reset while a failed queue has pending
-  rooms. It calls `start_queue`, which starts the first pending room under the normal Start rules,
+- Run remaining: a user interface can offer "Run remaining" next to Reset while a failed queue has
+  pending rooms. It calls `start_queue`, which starts the first pending room under the normal Start rules,
   including the tank wait, and keeps the `needs_attention` row visible as history in that run.
 - Test implication: cover add-room behavior after each terminal run state, that review and
   remaining rooms survive one add after a failed run but not after a later completed run, and
@@ -385,10 +384,10 @@ examples only.
   briefly enters `error` with error code `route`, `sensor.<robot>_task_status` turns `completed`
   while the robot is still in another room, and the robot returns to base on its own.
 - Controller implication: the queue moves to terminal `blocked` and the current item to
-  `needs_attention`. The card must always offer a reset (`clear_pending_queue`) that returns the
+  `needs_attention`. A user interface must always offer a reset (`clear_pending_queue`) that returns the
   queue to an empty `idle` state without sending a robot command. Before this was added, the only
   way out was to add a room, which was not discoverable. When untouched rooms remain pending, the
-  card also offers "Run remaining" (see Adding After A Terminal Queue).
+  user interface should also offer "Run remaining" (see Adding After A Terminal Queue).
 - Test implication: failure states (`blocked`, `out_of_sync`) always expose the reset control,
   which stays available when robot commands are disabled, plus a command-gated Run remaining
   control only while pending rooms exist.
@@ -462,7 +461,7 @@ examples only.
   Dispatch must switch the cleaning mode to the resolved queue profile first when the observed
   mode does not satisfy it. `mopping_after_sweeping` satisfies a combined profile. An unavailable
   or unknown mode is left untouched.
-- Card implication: running suction controls disappear while the suction select is unavailable.
+- User interface implication: running suction controls disappear while the suction select is unavailable.
 - Test implication: cover mode switching before segment dispatch for queue start, skip and
   next-room reconcile paths.
 

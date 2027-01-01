@@ -25,7 +25,7 @@
 ## Release Candidate
 
 - [ ] `docs/parity-checklist.md` is complete against the previous private queue behavior.
-- [ ] Frontend card or documented dashboard path works against `ha_dreame` entities/services.
+- [ ] A documented user interface path works against `ha_dreame` entities/services.
 - [ ] Diagnostics and failure reporting are sufficient for runtime debugging.
 - [ ] HACS brand/readiness work is complete or explicitly tracked.
 - [ ] Cutover cleanup is complete or explicitly deferred.

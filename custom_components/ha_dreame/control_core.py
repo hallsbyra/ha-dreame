@@ -1,7 +1,7 @@
 """Pure decision of which queue actions the user may take now.
 
 Services check it before acting, get_control_readiness returns it, the queue status
-sensor publishes it and the card renders it. docs/dreame-behavior-knowledge.md records
+sensor publishes it and user interfaces render it. docs/dreame-behavior-knowledge.md records
 the robot behavior behind each rule.
 """
 

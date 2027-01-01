@@ -12,14 +12,14 @@ This repository is the standalone Dreame product track.
 - Target product: a standalone Home Assistant integration under the domain `ha_dreame`.
 - Long-term goal: HACS-friendly packaging and release flow.
 - Migration model: public HACS product with private HA wiring kept outside this repo.
-- Namespace rule: keep new services, events, entity ids and card identifiers under `ha_dreame`.
+- Scope rule: backend only. The dashboard card was removed after `v0.1.0-alpha.16`; user interfaces read the queue status sensor and call the services.
+- Namespace rule: keep new services, events and entity ids under `ha_dreame`.
 - Command safety rule: new runtime behavior starts read-only / command-disabled by default. Any code path that sends robot commands must require explicit operator enablement before it can run.
 - Public repo rule: do not commit secrets, local hostnames, private paths, local-only entity ids, or assumptions from one Home Assistant installation.
 - Dependency rule: it is acceptable for this integration to depend explicitly on the existing `dreame_vacuum` integration, but runtime setup must still validate that the selected dependency exists and is usable.
 
 ## Repository Map
 - `custom_components/ha_dreame/` - Home Assistant integration
-- `frontend/dreame-queue-card/` - standalone Dreame dashboard card
 - `docs/` - migration guardrails and product notes
 - `docs/dreame-behavior-knowledge.md` - public-safe observed Dreame behavior and regression knowledge
 - `docs/merge-policy.md` - merge strategy for preserving TDD commit chains
@@ -29,19 +29,16 @@ This repository is the standalone Dreame product track.
 
 ## Validation
 - Local development validation is Dockerized. Do not require host Python,
-  Node, npm, venv, or frontend tooling.
+  or venv.
 - Required local tool:
   - `docker`
 - Full local check:
   - `./scripts/dev check`
 - Python validation:
   - `./scripts/dev python-check`
-- Frontend card package:
-  - `./scripts/dev frontend-check`
 - Interactive development shell:
   - `./scripts/dev shell`
-- GitHub Actions uses the same Docker runner for Python and frontend validation,
-  and also runs HACS validation and Hassfest.
+- GitHub Actions uses the same Docker runner and also runs HACS validation and Hassfest.
 
 ## Development Model
 - Use TDD for all functional changes and bug fixes.
@@ -64,7 +61,7 @@ This repository is the standalone Dreame product track.
 - For local or HAOS install work, follow `docs/parallel-install.md` and keep examples public-safe.
 
 ## Working Rules
-- If the task is Dreame product logic, frontend card behavior, tests, release, or behavior knowledge, work here.
+- If the task is Dreame product logic, tests, release, or behavior knowledge, work here.
 - If the task is private HA dashboard wiring, automations, deploy, runtime checks, or local Home Assistant configuration, work in `../ha-config`.
 - Keep private HA details out of this public repo.
 

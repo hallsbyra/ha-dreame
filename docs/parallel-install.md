@@ -56,29 +56,6 @@ Use this path only for local development. Keep commands generic and substitute l
 4. If automatic observation needs non-conventional entity names, set explicit companion observation entities in options.
 5. Restart or reload the config entry after changing options when Home Assistant asks for it.
 
-## Dashboard Card Resource
-
-The integration serves the packaged queue card from a namespaced static URL:
-
-```yaml
-url: /ha_dreame/frontend/ha-dreame-queue-card.js
-type: module
-```
-
-Example card configuration:
-
-```yaml
-type: custom:ha-dreame-queue-card
-entity: sensor.ha_dreame_queue_status
-```
-
-The card also exposes a Lovelace editor. After the resource is loaded, adding
-`HA Dreame Queue` from the dashboard card picker should suggest a detected
-`ha_dreame` queue status sensor when one exists. If the suggestion is not
-available yet, set the queue entity manually with the generic shape above.
-
-Keep dashboard examples generic. Do not commit private dashboard files, local entity ids, room names, or host-specific resource paths.
-
 ## Read-Only Validation
 
 Start with read-only behavior on fresh installs.

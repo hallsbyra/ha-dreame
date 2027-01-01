@@ -6,8 +6,7 @@ Validate an alpha candidate of `ha_dreame` in Home Assistant as the primary
 Dreame queue controller.
 
 The alpha test is successful when the integration installs, configures, exposes
-the expected read-only state, loads the packaged dashboard card, and can run one
-controlled command-gated smoke test without namespace or command-gate problems.
+the expected read-only state, and can run one controlled command-gated smoke test without namespace or command-gate problems.
 
 ## Preconditions
 
@@ -20,7 +19,7 @@ controlled command-gated smoke test without namespace or command-gate problems.
   commands also enables automatic reconciliation of the running queue.
 
 Keep command windows narrow and deliberate until the candidate has passed the
-read-only and dashboard smoke checks.
+read-only smoke checks.
 
 ## Preflight Validation
 
@@ -32,9 +31,6 @@ python -m ruff format --check .
 python -m pyright
 python -m compileall custom_components/ha_dreame
 python -m pytest
-cd frontend/dreame-queue-card
-npm ci
-npm run check
 ```
 
 If any local Python dependencies are unavailable, use the GitHub Actions
@@ -99,31 +95,6 @@ With robot commands disabled:
 7. Confirm no unexpected setup, service, or namespace errors appear in Home
    Assistant logs.
 
-## Dashboard Card Smoke Test
-
-Load the packaged card through the namespaced resource URL:
-
-```yaml
-url: /ha_dreame/frontend/ha-dreame-queue-card.js
-type: module
-```
-
-Add a generic card:
-
-```yaml
-type: custom:ha-dreame-queue-card
-entity: sensor.ha_dreame_queue_status
-```
-
-Validate:
-
-- the card renders without console errors
-- the Lovelace editor opens
-- the queue entity can be selected or entered manually
-- available rooms render when Home Assistant exposes them from the vacuum entity
-- add/remove/move/update controls mutate only the `ha_dreame` queue state
-- active controls are visible only when the card state allows them
-
 ## Controlled Command Smoke Test
 
 Only run this test in a short controlled window.
@@ -154,10 +125,9 @@ Rollback should leave the existing `dreame_vacuum` integration untouched.
 
 1. Disable `allow_robot_commands`.
 2. Unload or remove the `HA Dreame` config entry.
-3. Remove the dashboard resource if it was added manually.
-4. Uninstall the HACS custom repository or remove the local custom component
+3. Uninstall the HACS custom repository or remove the local custom component
    files.
-5. Restart Home Assistant if custom integration files were removed.
+4. Restart Home Assistant if custom integration files were removed.
 
 ## Evidence To Capture
 
@@ -167,8 +137,8 @@ Capture public-safe evidence for the release issue or follow-up PR:
 - GitHub Actions run links for Validate, HACS, and Hassfest
 - Home Assistant version
 - HACS installed version and whether beta or prerelease visibility was needed
-- whether install, config flow, queue sensor, services, diagnostics, and card
-  loading passed
+- whether install, config flow, queue sensor, services, and diagnostics
+  passed
 - whether command testing was skipped or completed
 - anonymized state transitions that should update
   `docs/dreame-behavior-knowledge.md`
